@@ -103,7 +103,7 @@ h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.1;margin:0 0
 .roads path.hot{stroke:#a8741f;stroke-width:4;stroke-dasharray:2 7}
 .boom{animation:boom .65s ease-out forwards;transform-box:fill-box;transform-origin:center}
 @keyframes boom{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:0}}
-.toast{position:absolute;top:12px;left:50%;transform:translate(-50%,-10px);max-width:min(560px,92%);background:#1a100aee;color:var(--parch);border:1px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:16px;opacity:0;pointer-events:none;transition:.25s;z-index:4;text-align:center}
+.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,10px);max-width:min(560px,92%);background:#1a100aee;color:var(--parch);border:1px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:16px;opacity:0;pointer-events:none;transition:.25s;z-index:40;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* modal */
@@ -231,3 +231,27 @@ legend{font-weight:700;padding:0 6px}
   table{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* פס הפעולות מעל המפה + חלון עיר */
+.strip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;padding:14px max(2vw,10px) 0;max-width:1500px;width:100%;margin:0 auto}
+.strip .card{margin:0}
+.steps{margin:8px 0 0;padding-inline-start:22px;font-size:16px}
+.steps li{margin:2px 0}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:14px}
+.sugg>span{width:100%;color:var(--ink2)}
+.sg{min-height:40px;border:2px dashed var(--ink2);background:#fffaf0;border-radius:20px;padding:4px 12px;font:16px Andika,sans-serif;cursor:pointer;color:var(--ink)}
+.sg:hover{background:#fff2c8;border-style:solid}
+.town h3{font-size:19px;margin-top:16px;border-top:1px solid #5a3d1c33;padding-top:12px}
+.town h3 small{font-family:Assistant;font-weight:400;font-size:14px;color:var(--ink2);display:block;margin-top:2px}
+.bigacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.act,.nb{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:8px;border-radius:12px;border:2px solid #2a1a0a;background:#fffaf0;cursor:pointer;box-shadow:0 3px 0 #2a1a0a;text-align:center}
+.act b,.nb b{font-size:17px}
+.act small,.nb small{color:var(--ink2);font-size:13px}
+.act code{font-size:12px;background:none;border:0;color:#5a3d1c}
+.act:hover:not(:disabled),.nb:hover{background:#fff2c8}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.nbrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.nb.atk{border-color:#8c1c1c;box-shadow:0 3px 0 #8c1c1c}.nb.atk b{color:#8c1c1c}
+.nb.mv b{color:var(--mac)}
+@media (max-width:1000px){.strip{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.strip{padding:8px 4px 0;gap:8px}}

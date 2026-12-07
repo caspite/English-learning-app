@@ -459,6 +459,7 @@ async function runCommandText(text) {
   for (const part of splitCmds(text)) { const r = await execCmd(part, side, false); out.push(`<li class="${r.ok ? "ok" : "no"}"><span class="en" dir="ltr">${esc(part)}</span> ← ${r.msg}</li>`); if (S.winner) break; }
   UI.busy = false;
   const box = $("#cmdOut"); if (box) box.innerHTML = out.join("");
+  if (out.length) toast(out[out.length - 1].replace(/<[^>]+>/g, ""));
   render();
 }
 
@@ -648,35 +649,61 @@ function renderNodes() {
       <text y="${big ? 33 : 28}" class="lbl">${N.he}</text><text y="${big ? 45 : 40}" class="lbl-en">${N.en}</text></g>`;
   }).join("");
 }
-function nodeInfo(id) {
+const enName = (id) => NODE[id].en.toLowerCase();
+/* חלון עיר: כל הפעולות במקום אחד, בכפתורים גדולים */
+function openTown(id) {
+  UI.sel = id; render();
   const N = NODE[id], st = S.nodes[id], side = S.turn, sd = S.sides[side];
   const mine = st.owner === side, canAct = S.phase === "act" && isHuman(side) && !UI.busy;
-  const ownTxt = st.owner ? SIDES[st.owner].he : "ניטרלית (תושבי המקום)";
-  let html = `<h3>${N.he} <span class="en" dir="ltr">${N.en}</span></h3>
-    <p class="meta"><span class="chip ${st.owner || "neu"}">${ownTxt}</span> ⚔️ ${st.n} לוחמים${mine ? ` · זמינים לתזוזה: <b>${avail(id)}</b>` : ""} · 🧱 חומה ${st.wall}/3${N.hills ? " · ⛰️ הרים" : ""}</p>`;
+  const ownTxt = st.owner ? SIDES[st.owner].he : "ניטרלית";
+  let h = `<div class="town"><h2>${N.he} <span class="en" dir="ltr">${N.en}</span></h2>
+    <p class="meta"><span class="chip ${st.owner || "neu"}">${ownTxt}</span> ⚔️ <b>${st.n}</b> לוחמים · 🧱 חומה ${st.wall}/3${N.hills ? " · ⛰️ הרים" : ""}</p>`;
   if (mine && canAct) {
-    html += `<div class="acts">
-      <button class="btn sm" data-act="rec" data-v="1" ${sd.pts < 1 ? "disabled" : ""}>+${RATE} לוחמים (1⚡)</button>
-      <button class="btn sm" data-act="rec" data-v="5" ${sd.pts < 5 ? "disabled" : ""}>+${RATE * 5} לוחמים (5⚡)</button>
-      <button class="btn sm" data-act="rec" data-v="999" ${sd.pts < 1 ? "disabled" : ""}>גייסו בכל הנקודות</button>
-      <button class="btn sm" data-act="wall" ${sd.pts < WALL_COST || st.wall >= 3 ? "disabled" : ""}>🧱 חומה (${WALL_COST}⚡)</button></div>
-      <p class="hint">${avail(id) > 0 ? "לחצו על עיר שכנה מסומנת כדי לצעוד אליה (זהב) או לתקוף אותה (אדום)." : "הלוחמים כאן כבר זזו בתור הזה."}</p>`;
-  } else if (N.hills) html += `<p class="hint">בהרים המכבים מתגוננים טוב יותר (+25%).</p>`;
-  if (id === "jerusalem") html += `<p class="hint">🕎 מכבים שמחזיקים בירושלים מדליקים נר בתחילת כל תור. 8 נרות = ניצחון!</p>`;
-  return html;
+    const a = avail(id);
+    const recBtn = (v) => {
+      const need = v === 999 ? 1 : v, pts = v === 999 ? sd.pts : v;
+      return `<button class="act" data-act="rec" data-v="${v}" ${sd.pts >= need ? "" : "disabled"}><b>${v === 999 ? `🛡️ גייסו ${sd.pts * RATE} לוחמים` : `🛡️ +${v * RATE} לוחמים`}</b><small>עולה ${pts}⚡</small><code dir="ltr">recruit ${v === 999 ? "all" : v * RATE} in ${enName(id)}</code></button>`;
+    };
+    h += `<h3>1. גיוס לוחמים <small>יש לכם <b>${sd.pts}⚡</b> · כל ⚡ = ${RATE} לוחמים</small></h3>
+      <div class="bigacts">${recBtn(1)}${recBtn(5)}${recBtn(999)}
+      <button class="act" data-act="wall" ${sd.pts >= WALL_COST && st.wall < 3 ? "" : "disabled"}><b>🧱 בנו חומה</b><small>עולה ${WALL_COST}⚡ · +25% הגנה</small><code dir="ltr">fortify ${enName(id)}</code></button></div>
+      ${sd.pts < 1 ? `<p class="hint">אין לכם נקודות ⚡. <button class="link" data-act="more">לחצו כאן כדי ללמוד ולהרוויח עוד</button></p>` : ""}
+      <h3>2. יציאה מ${N.he} לעיר שכנה <small>זמינים: <b>${a}</b> לוחמים</small></h3>
+      ${a > 0 ? `<div class="nbrs">${ADJ[id].map((n) => { const T = S.nodes[n], atk = T.owner !== side; return `<button class="nb ${atk ? "atk" : "mv"}" data-act="go2" data-f="${id}" data-t="${n}"><b>${atk ? "⚔️ לתקוף את" : "🚶 לצעוד אל"} ${he(n)}</b><small>${T.owner ? SIDES[T.owner].he : "ניטרלית"} · ${T.n} לוחמים</small></button>`; }).join("")}</div>`
+        : `<p class="hint">הלוחמים כאן כבר זזו בתור הזה (או שאין כאן לוחמים). גייסו חדשים, או חכו לתור הבא.</p>`}`;
+  } else if (canAct) {
+    const froms = ADJ[id].filter((j) => S.nodes[j].owner === side && avail(j) > 0);
+    h += froms.length
+      ? `<h3>⚔️ לתקוף את ${N.he} – מאיזו עיר שלכם?</h3><div class="nbrs">${froms.map((f) => `<button class="nb atk" data-act="go2" data-f="${f}" data-t="${id}"><b>מ${he(f)}</b><small>${avail(f)} לוחמים זמינים</small></button>`).join("")}</div>`
+      : `<p class="hint">אין לכם עיר שכנה ל${N.he} עם לוחמים זמינים. השכנות שלה: ${ADJ[id].map(he).join(", ")}.</p>`;
+  } else h += `<p class="hint">${S.phase === "ai" ? "עכשיו המחשב משחק." : "עכשיו אי אפשר לפעול."}</p>`;
+  if (N.hills) h += `<p class="hint">⛰️ בהרים המכבים מתגוננים טוב יותר (+25%).</p>`;
+  if (id === "jerusalem") h += `<p class="hint">🕎 מכבים שמחזיקים בירושלים מדליקים נר בתחילת כל תור. 8 נרות = ניצחון!</p>`;
+  openModal(h + `<div class="row"><button class="btn" data-act="close">סגירה</button></div></div>`, "narrow");
+}
+/* רעיונות לפקודות לפי המצב במפה */
+function suggestions(side) {
+  const out = [], mine = owned(side), sd = S.sides[side];
+  let best = null;
+  for (const F of mine) { const a = avail(F); if (a <= 0) continue; for (const T of ADJ[F]) if (S.nodes[T].owner !== side) { const r = odds(side, F, T, a); if (!best || r > best.r) best = { F, T, r }; } }
+  if (best) out.push(`attack ${enName(best.T)} from ${enName(best.F)}`);
+  const fr = mine.filter((id) => ADJ[id].some((j) => S.nodes[j].owner !== side)).sort((a, b) => threat(b, side) - threat(a, side))[0] || mine[0];
+  if (fr && sd.pts > 0) out.push(`recruit ${Math.min(10, sd.pts * RATE)} in ${enName(fr)}`);
+  for (const F of mine) { const a = avail(F); const T = ADJ[F].find((j) => S.nodes[j].owner === side); if (a >= 2 && T) { out.push(`move ${Math.ceil(a / 2)} from ${enName(F)} to ${enName(T)}`); break; } }
+  if (fr && sd.pts >= WALL_COST && S.nodes[fr].wall < 3) out.push(`fortify ${enName(fr)}`);
+  return out.slice(0, 4);
 }
 function renderPanel() {
-  const side = S.turn, sd = S.sides[side], human = isHuman(side);
+  const side = S.turn, sd = S.sides[side], human = isHuman(side), act = human && S.phase === "act" && !S.winner;
   const phaseTxt = S.winner ? `<b>${SIDES[S.winner].he} ניצחו!</b>` :
     S.phase === "ai" ? `המחשב משחק את ${SIDES[side].he}… <span class="spin" aria-hidden="true">⚔️</span>` :
-    S.phase === "study" ? "לומדים בבית המדרש…" :
-    "בחרו עיר שלכם על המפה, או כתבו פקודה למטה.";
-  $("#turnbox").innerHTML = `<div class="who ${side}"><svg viewBox="-2 -38 30 42" aria-hidden="true">${bannerSVG(side, 2, 2, 1)}</svg><div><h2>תור ${SIDES[side].he}</h2><p>${phaseTxt}</p></div></div>
-    ${human && S.phase === "act" && !S.winner ? `<div class="row">
-      <button class="btn" data-act="more" ${sd.sessions >= MAX_SESSIONS || UI.busy ? "disabled" : ""}>📜 עוד לימוד (${sd.sessions}/${MAX_SESSIONS})</button>
+    S.phase === "study" ? "לומדים…" : "";
+  $("#turnbox").innerHTML = `<div class="who ${side}"><svg viewBox="-2 -38 30 42" aria-hidden="true">${bannerSVG(side, 2, 2, 1)}</svg><div><h2>תור ${SIDES[side].he}</h2>${phaseTxt ? `<p>${phaseTxt}</p>` : ""}</div></div>
+    ${act ? `<ol class="steps"><li><b>לחצו על עיר</b> במפה</li><li>בחרו: <b>לגייס</b>, <b>לבנות חומה</b> או <b>לתקוף</b></li><li>בסוף: <b>🏁 סיום תור</b></li></ol>
+    <div class="row"><button class="btn" data-act="more" ${sd.sessions >= MAX_SESSIONS || UI.busy ? "disabled" : ""}>📜 עוד לימוד = עוד ⚡ (${sd.sessions}/${MAX_SESSIONS})</button>
       <button class="btn gold" data-act="end" ${UI.busy ? "disabled" : ""}>🏁 סיום תור</button></div>` : ""}`;
-  $("#info").innerHTML = UI.sel ? nodeInfo(UI.sel) : `<p class="hint">💡 טיפ: לחצו על עיר כדי לראות מה יש בה. בעיר שלכם אפשר לגייס לוחמים ולבנות חומה.</p>`;
-  $("#cmdForm").classList.toggle("off", !(human && S.phase === "act" && !S.winner));
+  $("#cmdForm").hidden = !act;
+  if (act) $("#sugg").innerHTML = `<span>רעיונות – לחצו על אחד ואז על <b>בצעו</b>:</span>` + suggestions(side).map((c) => `<button type="button" class="sg" dir="ltr" data-act="sugg" data-v="${c}">${c}</button>`).join("");
   $("#log").innerHTML = S.log.slice(0, 30).map((l) => `<li class="${l.cls}">${esc(l.t)}</li>`).join("");
 }
 function render() {
@@ -836,11 +863,13 @@ const ACT = {
   spellok: () => answer($("#spellIn").value),
   next: () => nextQ(),
   studydone: () => { closeModal(); if (UI.studyFirst) afterFirstStudy(); else render(); },
-  more: () => { const sd = S.sides[S.turn]; if (sd.sessions < MAX_SESSIONS && !UI.busy) openStudy(S.turn, false); },
+  more: () => { const sd = S.sides[S.turn]; if (sd.sessions < MAX_SESSIONS && !UI.busy) openStudy(S.turn, false); else toast("כבר למדתם 3 פעמים בתור הזה – נמשיך בתור הבא!"); },
   end: () => endTurn(),
-  rec: (b) => { const r = recruit(S.turn, UI.sel, +b.dataset.v); if (!r.ok) toast(r.msg); },
-  wall: () => { const r = fortify(S.turn, UI.sel); if (!r.ok) toast(r.msg); },
-  domove: async (b) => { const n = +$("#mvN").value; closeModal(); UI.busy = true; render(); await doMove(S.turn, b.dataset.f, b.dataset.t, n); UI.busy = false; if (S.nodes[b.dataset.f].owner === S.turn && avail(b.dataset.f) > 0) UI.sel = b.dataset.f; else UI.sel = b.dataset.t; render(); },
+  rec: (b) => { const r = recruit(S.turn, UI.sel, +b.dataset.v); toast(r.msg); if (r.ok) openTown(UI.sel); },
+  wall: () => { const r = fortify(S.turn, UI.sel); toast(r.msg); if (r.ok) openTown(UI.sel); },
+  go2: (b) => moveDialog(b.dataset.f, b.dataset.t),
+  sugg: (b) => { const i = $("#cmdIn"); i.value = b.dataset.v; i.focus(); },
+  domove: async (b) => { const n = +$("#mvN").value; closeModal(); UI.busy = true; render(); await doMove(S.turn, b.dataset.f, b.dataset.t, n); UI.busy = false; UI.sel = null; render(); },
   strat: () => openStrategy(),
   savestrat: () => { S.strategy[S.turn] = $("#stratTxt").value; save(); closeModal(); toast("📖 ספר האסטרטגיה נשמר. הכללים יפעלו מהתור הבא."); },
   dict: () => openDict(),
@@ -864,11 +893,8 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".node")) { e.preventDefault(); clickNode(e.target.closest(".node").dataset.id); }
 });
 function clickNode(id) {
-  if (!S || UI.busy) return;
-  const side = S.turn, canAct = S.phase === "act" && isHuman(side);
-  if (canAct && UI.sel && UI.sel !== id && S.nodes[UI.sel].owner === side && ADJ[UI.sel].includes(id) && avail(UI.sel) > 0) return moveDialog(UI.sel, id);
-  UI.sel = UI.sel === id ? null : id;
-  render();
+  if (!S || UI.busy || !$("#modal").hidden) return;
+  openTown(id);
 }
 
 /* ---------- הפעלה ---------- */

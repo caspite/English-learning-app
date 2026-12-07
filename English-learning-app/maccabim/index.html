@@ -32,20 +32,21 @@
 
 <section id="game" class="game" hidden>
   <header id="bar" class="bar"></header>
+  <section class="strip">
+    <div id="turnbox" class="card turn"></div>
+    <form id="cmdForm" class="card cmd">
+      <label for="cmdIn">✍️ או כתבו פקודה באנגלית:</label>
+      <div class="cmdrow"><input id="cmdIn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="recruit 4 in modiin"><button class="btn gold">בצעו ✓</button></div>
+      <div id="sugg" class="sugg"></div>
+      <ul id="cmdOut" class="cmdout"></ul>
+    </form>
+  </section>
   <main class="board">
     <div class="mapwrap">
       <svg id="map" viewBox="0 0 800 1040" role="img" aria-label="מפת ארץ ישראל"></svg>
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </div>
     <aside class="panel">
-      <section id="turnbox" class="card turn"></section>
-      <section id="info" class="card info"></section>
-      <section class="card cmd">
-        <form id="cmdForm">
-          <label for="cmdIn">✍️ פקודה כתובה</label>
-          <div class="cmdrow"><input id="cmdIn" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="attack lod from modiin"><button class="btn gold">בצעו</button></div>
-          <ul id="cmdOut" class="cmdout"></ul>
-        </form>
+      <section class="card">
         <div class="row small">
           <button class="link" data-act="strat">📖 ספר האסטרטגיה</button>
           <button class="link" data-act="dict">🔤 מילון פקודות</button>
@@ -59,6 +60,7 @@
   </main>
 </section>
 
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div id="modalBody" class="mbody" role="dialog" aria-modal="true"></div></div>
 
 <script src="js/english.js"></script>
